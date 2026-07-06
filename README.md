@@ -10,7 +10,7 @@ Job seekers waste hours opening careers pages one posting at a time to figure ou
 
 [![Live Demo](https://img.shields.io/badge/%E2%96%B6%20live%20demo-Hugging%20Face-ffcc4d)](https://huggingface.co/spaces/Minhazda/job-radar) [![CI](https://github.com/minhazda/job-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/minhazda/job-radar/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/python-3.11+-blue) ![Tests](https://img.shields.io/badge/tests-6%20passing-brightgreen) ![Cost](https://img.shields.io/badge/cost-%240%20forever-brightgreen)
 
-![job-radar ranking roles from a careers page by fit, each with a plain-English reason.](docs/demo.png)
+![job-radar ranking roles from a careers page by fit, each with a plain-English reason — running live on Hugging Face Spaces.](docs/live.jpg)
 
 ---
 
