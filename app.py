@@ -40,13 +40,21 @@ def hero() -> None:
     st.markdown(
         """
         <div class="jr-hero">
+          <div class="jr-badge"><span class="dot"></span> free · no signup · no api key</div>
           <h1>📡 job-radar</h1>
-          <p>Paste any company's careers page — get <span class="tag">every open role, ranked by your fit</span>.
-          Free, no signup, no API key.</p>
-          <div class="jr-steps">
-            <div class="jr-step"><b>1</b> &nbsp;Set your profile</div>
-            <div class="jr-step"><b>2</b> &nbsp;Paste a careers URL</div>
-            <div class="jr-step"><b>3</b> &nbsp;Skim a ranked shortlist</div>
+          <p class="lead">A company's careers page has 40 jobs. <b>Which few are right for you?</b></p>
+          <p class="sub">Paste the careers-page link. job-radar reads every posting on it and ranks them by how
+          well they match your profile — so you read the handful that fit, not all forty.</p>
+          <div class="jr-flow">
+            <div class="jr-flow-box">
+              <div class="t">📄 Paste a careers-page URL</div>
+              <div class="d">e.g. a company's "Jobs" page — often 30–50 listings</div>
+            </div>
+            <div class="jr-flow-arrow">→</div>
+            <div class="jr-flow-box out">
+              <div class="t">🎯 Get your ranked shortlist</div>
+              <div class="d">each role scored 0–100 for <i>you</i>, with a one-line reason</div>
+            </div>
           </div>
         </div>
         """,
@@ -138,15 +146,11 @@ def show_results(min_fit: int, keyword: str) -> None:
         st.markdown(
             """
             <div class="jr-empty">
-              <h3>👋 Point it at a careers page to begin</h3>
-              <p>job-radar reads every job link on the page, keeps the real postings (dropping nav and
-              boilerplate), and scores each against the profile in the sidebar — so you skim a ranked
-              shortlist with a plain-English reason instead of 40 raw links.</p>
-              <ol>
-                <li>Tweak your target roles &amp; skills on the left.</li>
-                <li>Paste a careers URL above, or click a sample company.</li>
-                <li>Use the filters to narrow by score or keyword.</li>
-              </ol>
+              <h3>Try it in one click 👇</h3>
+              <p>Not sure what to paste? Hit a sample company above (like <b>GitLab</b>) and watch job-radar
+              pull its live openings and rank them for the profile in the sidebar. Then edit your target
+              roles &amp; skills on the left and re-run to see the ranking change to <i>you</i>.</p>
+              <div class="hint">↑ Click GitLab, Vercel, or Anthropic to see it work — no setup needed.</div>
             </div>
             """,
             unsafe_allow_html=True,
