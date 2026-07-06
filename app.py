@@ -106,6 +106,19 @@ def run_scan(target: str, profile: Profile, render_js: bool) -> None:
         st.session_state.error = f"Couldn't scan that page: {exc}"
 
 
+def run_many(urls: list[str], profile: Profile, render_js: bool) -> None:
+    """Scan several companies at once into one merged, ranked shortlist."""
+    try:
+        with st.spinner(f"Scanning {len(urls)} companies…"):
+            result = pipeline.scan_many(urls, profile, render=render_js)
+        st.session_state.result = result
+        st.session_state.source = f"{len(urls)} companies"
+        st.session_state.error = None
+    except Exception as exc:  # noqa: BLE001
+        st.session_state.result = None
+        st.session_state.error = f"Couldn't scan those pages: {exc}"
+
+
 def card_html(role) -> str:
     # A title that matches a target role (>=55) is a strong fit → green.
     tier = "high" if role.fit_score >= 55 else "med" if role.fit_score >= 30 else "low"
@@ -117,23 +130,24 @@ def card_html(role) -> str:
         if role.url
         else f'<span class="jr-title">{title}</span>'
     )
-    chip = (
-        f'<div class="jr-meta"><span class="jr-chip">📍 {html.escape(role.location)}</span></div>'
-        if role.location
-        else ""
-    )
+    chips = ""
+    if role.company:
+        chips += f'<span class="jr-chip co">🏢 {html.escape(role.company)}</span>'
+    if role.location:
+        chips += f'<span class="jr-chip">📍 {html.escape(role.location)}</span>'
+    meta = f'<div class="jr-meta">{chips}</div>' if chips else ""
     return (
         f'<div class="jr-card"><div class="jr-score {tier}">{role.fit_score}</div>'
-        f'<div class="jr-body">{link}{chip}<div class="jr-why">{why}</div></div></div>'
+        f'<div class="jr-body">{link}{meta}<div class="jr-why">{why}</div></div></div>'
     )
 
 
 def results_csv(roles) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["fit_score", "title", "location", "url", "why"])
+    w.writerow(["fit_score", "company", "title", "location", "url", "why"])
     for r in roles:
-        w.writerow([r.fit_score, r.title, r.location, r.url, r.fit_why])
+        w.writerow([r.fit_score, r.company, r.title, r.location, r.url, r.fit_why])
     return buf.getvalue()
 
 
@@ -186,7 +200,11 @@ hero()
 profile, render_js, min_fit, keyword = sidebar()
 
 c1, c2 = st.columns([5, 1])
-url = c1.text_input("Careers page URL", placeholder="https://company.com/careers", label_visibility="collapsed")
+url = c1.text_input(
+    "Careers page URL",
+    placeholder="https://company.com/careers   (paste several to compare)",
+    label_visibility="collapsed",
+)
 scan_clicked = c2.button("Scan", type="primary", use_container_width=True)
 
 st.markdown('<div class="jr-label">Or try a sample —</div>', unsafe_allow_html=True)
@@ -194,11 +212,12 @@ cols = st.columns(len(EXAMPLES) + 1)
 for col, (name, ex_url) in zip(cols, EXAMPLES.items(), strict=False):
     if col.button(name, use_container_width=True):
         run_scan(ex_url, profile, render_js)
-if cols[-1].button("Demo (offline)", use_container_width=True):
-    run_scan("__sample__", profile, render_js)
+if cols[-1].button("⚡ Compare all 3", use_container_width=True):
+    run_many(list(EXAMPLES.values()), profile, render_js)
 
 if scan_clicked and url:
-    run_scan(url, profile, render_js)
+    urls = pipeline.parse_urls(url)
+    run_many(urls, profile, render_js) if len(urls) > 1 else run_scan(url, profile, render_js)
 elif scan_clicked:
     st.warning("Enter a careers URL, or click a sample company.")
 

@@ -12,7 +12,11 @@ Job seekers waste hours opening careers pages one posting at a time to figure ou
 
 ![job-radar ranking roles from a careers page by fit — score pills, location chips, a plain-English reason per role, filters, and CSV export.](docs/demo.jpg)
 
-**What you get:** one-click sample companies to try instantly · a colour-coded fit score (0–100) with a plain-English *why* on every role · location chips · filter by minimum score or keyword · one-click **CSV export** · and an onboarding empty-state so it's obvious what to do. No account, no key.
+**What you get:** a colour-coded fit score (0–100) with a plain-English *why* on every role · **compare several companies at once** in one merged, ranked shortlist · one-click sample companies · location + company chips · filter by minimum score or keyword · **CSV export** · a dark, focused UI and an onboarding empty-state so it's obvious what to do. No account, no key.
+
+> **Compare mode:** paste multiple careers URLs (or hit *⚡ Compare all 3*) to rank roles across companies in a single list — see the best-fit openings everywhere at once.
+
+![Comparing three companies at once — roles from GitLab, Vercel and Anthropic merged and ranked, each tagged with its company.](docs/compare.jpg)
 
 ---
 

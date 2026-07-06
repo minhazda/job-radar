@@ -109,6 +109,7 @@ html, body, [class*="css"] { font-family: 'Inter', system-ui, sans-serif; }
 .jr-meta { margin: .28rem 0; display: flex; gap: .4rem; flex-wrap: wrap; }
 .jr-chip { font-size: .74rem; font-weight: 600; color: var(--muted); background: rgba(255,255,255,.04);
   border: 1px solid var(--line); border-radius: 999px; padding: .12rem .55rem; }
+.jr-chip.co { color: #c7b8ff; border-color: rgba(124,92,255,.35); background: rgba(124,92,255,.1); }
 .jr-why { font-size: .84rem; color: var(--muted); line-height: 1.45; }
 
 /* Empty state */
