@@ -9,6 +9,9 @@ pages with local Playwright.
 
 from __future__ import annotations
 
+import csv
+import html
+import io
 import sys
 from pathlib import Path
 
@@ -19,66 +22,180 @@ import streamlit as st  # noqa: E402
 from job_radar import pipeline  # noqa: E402
 from job_radar.models import Profile  # noqa: E402
 
-SAMPLE = Path(__file__).resolve().parent / "samples" / "sample_careers.html"
+HERE = Path(__file__).resolve().parent
+SAMPLE = HERE / "samples" / "sample_careers.html"
 
-st.set_page_config(page_title="job-radar", page_icon="📡", layout="wide")
+# Real company boards that work with the free fetcher (static Greenhouse HTML).
+EXAMPLES = {
+    "GitLab": "https://boards.greenhouse.io/gitlab",
+    "Vercel": "https://boards.greenhouse.io/vercel",
+    "Anthropic": "https://boards.greenhouse.io/anthropic",
+}
 
-st.title("📡 job-radar")
-st.markdown(
-    "**Point it at any company's careers page — get every open role, ranked by *your* fit.** "
-    "100% free — no key, no signup, no credits."
-)
+st.set_page_config(page_title="job-radar — rank any careers page by your fit", page_icon="📡", layout="wide")
+st.markdown(f"<style>{(HERE / 'static' / 'style.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
 
-with st.sidebar:
-    st.header("Your profile")
-    roles_text = st.text_area(
-        "Target roles (one per line)", "data engineer\nmachine learning engineer\nautomation"
+
+def hero() -> None:
+    st.markdown(
+        """
+        <div class="jr-hero">
+          <h1>📡 job-radar</h1>
+          <p>Paste any company's careers page — get <span class="tag">every open role, ranked by your fit</span>.
+          Free, no signup, no API key.</p>
+          <div class="jr-steps">
+            <div class="jr-step"><b>1</b> &nbsp;Set your profile</div>
+            <div class="jr-step"><b>2</b> &nbsp;Paste a careers URL</div>
+            <div class="jr-step"><b>3</b> &nbsp;Skim a ranked shortlist</div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
-    skills_text = st.text_area("Skills (one per line)", "python\nsql\ndocker\nairflow\nfastapi")
-    seniority = st.number_input("Years of experience", min_value=0, max_value=40, value=3)
+
+
+def sidebar() -> tuple[Profile, bool, int, str]:
+    with st.sidebar:
+        st.markdown("## 🧭 Your profile")
+        roles = st.text_area(
+            "Target roles (one per line)",
+            "software engineer\nbackend engineer\ndata engineer\nengineering manager\nproduct manager",
+        )
+        skills = st.text_area("Skills (one per line)", "python\ntypescript\nreact\ngo\nsql\ndocker")
+        seniority = st.number_input("Years of experience", min_value=0, max_value=40, value=3)
+        st.divider()
+        st.markdown("## 🎚️ Filters")
+        min_fit = st.slider("Minimum fit score", 0, 100, 0, step=5)
+        keyword = st.text_input("Filter titles", placeholder="e.g. python, remote, senior")
+        st.divider()
+        render_js = st.toggle(
+            "Render JavaScript (slower)",
+            help="Use local headless Chromium (Playwright) for pages that build their "
+            "job list with JavaScript. Free — runs on your machine, no service.",
+        )
     profile = Profile(
-        target_roles=[r.strip() for r in roles_text.splitlines() if r.strip()],
-        skills=[s.strip() for s in skills_text.splitlines() if s.strip()],
+        target_roles=[r.strip() for r in roles.splitlines() if r.strip()],
+        skills=[s.strip() for s in skills.splitlines() if s.strip()],
         seniority_years=int(seniority),
     )
-    render_js = st.toggle(
-        "Render JavaScript (slower)",
-        help="Use local headless Chromium (Playwright) for pages that build their "
-        "job list with JavaScript. Free — runs on your machine, no service.",
+    return profile, render_js, min_fit, keyword.strip().lower()
+
+
+def run_scan(target: str, profile: Profile, render_js: bool) -> None:
+    """Fetch + score, storing the result in session state (survives filter reruns)."""
+    try:
+        if target == "__sample__":
+            result = pipeline.scan_html(SAMPLE.read_text(encoding="utf-8"), "sample careers page", profile)
+            label = "sample page"
+        else:
+            with st.spinner("Fetching and extracting roles…"):
+                result = pipeline.scan(target, profile, render=render_js)
+            label = target
+        st.session_state.result = result
+        st.session_state.source = label
+    except Exception as exc:  # noqa: BLE001
+        st.session_state.result = None
+        st.session_state.error = f"Couldn't scan that page: {exc}"
+
+
+def card_html(role) -> str:
+    # A title that matches a target role (>=55) is a strong fit → green.
+    tier = "high" if role.fit_score >= 55 else "med" if role.fit_score >= 30 else "low"
+    title = html.escape(role.title)
+    why = html.escape(role.fit_why)
+    url = html.escape(role.url, quote=True)
+    link = (
+        f'<a class="jr-title" href="{url}" target="_blank" rel="noopener">{title} <span class="arw">↗</span></a>'
+        if role.url
+        else f'<span class="jr-title">{title}</span>'
+    )
+    chip = (
+        f'<div class="jr-meta"><span class="jr-chip">📍 {html.escape(role.location)}</span></div>'
+        if role.location
+        else ""
+    )
+    return (
+        f'<div class="jr-card"><div class="jr-score {tier}">{role.fit_score}</div>'
+        f'<div class="jr-body">{link}{chip}<div class="jr-why">{why}</div></div></div>'
     )
 
-col1, col2 = st.columns([4, 1])
-url = col1.text_input("Careers page URL", placeholder="https://company.com/careers")
-use_sample = col2.toggle("Demo", help="Run on a bundled sample page — no network needed.")
 
-if st.button("Scan", type="primary") or use_sample:
-    try:
-        if use_sample:
-            result = pipeline.scan_html(
-                SAMPLE.read_text(encoding="utf-8"), "https://acme.example/careers", profile
-            )
-        elif url:
-            with st.spinner("Fetching and extracting roles…"):
-                result = pipeline.scan(url, profile, render=render_js)
-        else:
-            st.warning("Enter a careers URL or switch on Demo.")
-            st.stop()
-    except Exception as exc:  # noqa: BLE001
-        st.error(f"Couldn't scan that page: {exc}")
-        st.stop()
+def results_csv(roles) -> str:
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["fit_score", "title", "location", "url", "why"])
+    for r in roles:
+        w.writerow([r.fit_score, r.title, r.location, r.url, r.fit_why])
+    return buf.getvalue()
 
-    if not result.roles:
-        st.info(
-            "No roles found. Some sites build their job list with JavaScript — "
-            "turn on **Render JavaScript** in the sidebar and scan again."
+
+def show_results(min_fit: int, keyword: str) -> None:
+    result = st.session_state.get("result")
+    if st.session_state.get("error") and result is None:
+        st.error(st.session_state.error)
+        return
+    if result is None:
+        st.markdown(
+            """
+            <div class="jr-empty">
+              <h3>👋 Point it at a careers page to begin</h3>
+              <p>job-radar reads every job link on the page, keeps the real postings (dropping nav and
+              boilerplate), and scores each against the profile in the sidebar — so you skim a ranked
+              shortlist with a plain-English reason instead of 40 raw links.</p>
+              <ol>
+                <li>Tweak your target roles &amp; skills on the left.</li>
+                <li>Paste a careers URL above, or click a sample company.</li>
+                <li>Use the filters to narrow by score or keyword.</li>
+              </ol>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
-    else:
-        st.success(f"Found **{result.count}** roles via `{result.engine}`, ranked by fit.")
-        for r in result.roles:
-            fit = "🟢" if r.fit_score >= 60 else "🟡" if r.fit_score >= 35 else "⚪"
-            title = f"[{r.title}]({r.url})" if r.url else r.title
-            loc = f" · {r.location}" if r.location else ""
-            st.markdown(
-                f"**{fit} {r.fit_score}/100 — {title}**{loc}  \n<sub>{r.fit_why}</sub>",
-                unsafe_allow_html=True,
-            )
+        return
+
+    roles = [r for r in result.roles if r.fit_score >= min_fit]
+    if keyword:
+        roles = [r for r in roles if keyword in r.title.lower()]
+    strong = sum(r.fit_score >= 55 for r in result.roles)
+
+    src = html.escape(st.session_state.get("source", ""))
+    st.markdown(
+        f'<div class="jr-summary">'
+        f'<span class="jr-pill"><span class="n">{len(roles)}</span> shown</span>'
+        f'<span class="jr-pill"><span class="n">{result.count}</span> found</span>'
+        f'<span class="jr-pill"><span class="n">{strong}</span> strong fits</span>'
+        f'<span class="jr-pill muted">via {result.engine}</span>'
+        f'<span class="jr-pill muted">{src}</span></div>',
+        unsafe_allow_html=True,
+    )
+
+    if not roles:
+        st.info("No roles match these filters. Lower the minimum score or clear the keyword.")
+        return
+
+    st.download_button("⬇ Download as CSV", results_csv(roles), file_name="job-radar.csv", mime="text/csv")
+    st.markdown('<div class="jr-list">' + "".join(card_html(r) for r in roles) + "</div>", unsafe_allow_html=True)
+
+
+# ── Layout ──────────────────────────────────────────────────────────────────
+hero()
+profile, render_js, min_fit, keyword = sidebar()
+
+c1, c2 = st.columns([5, 1])
+url = c1.text_input("Careers page URL", placeholder="https://company.com/careers", label_visibility="collapsed")
+scan_clicked = c2.button("Scan", type="primary", use_container_width=True)
+
+st.markdown('<div class="jr-label">Or try a sample —</div>', unsafe_allow_html=True)
+cols = st.columns(len(EXAMPLES) + 1)
+for col, (name, ex_url) in zip(cols, EXAMPLES.items(), strict=False):
+    if col.button(name, use_container_width=True):
+        run_scan(ex_url, profile, render_js)
+if cols[-1].button("Demo (offline)", use_container_width=True):
+    run_scan("__sample__", profile, render_js)
+
+if scan_clicked and url:
+    run_scan(url, profile, render_js)
+elif scan_clicked:
+    st.warning("Enter a careers URL, or click a sample company.")
+
+show_results(min_fit, keyword)
