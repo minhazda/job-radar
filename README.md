@@ -6,7 +6,9 @@ Job seekers waste hours opening careers pages one posting at a time to figure ou
 
 **100% free — no API key, no signup, no credits.** A plain HTTP fetch covers static careers pages and embedded Greenhouse/Lever/Ashby boards; for JavaScript-heavy sites there's an optional, still-free path that renders the page in local headless Chromium via [Playwright](https://github.com/microsoft/playwright) (~92k⭐). Nothing ever calls a paid service.
 
-[![CI](https://github.com/minhazda/job-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/minhazda/job-radar/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/python-3.11+-blue) ![Tests](https://img.shields.io/badge/tests-6%20passing-brightgreen) ![Cost](https://img.shields.io/badge/cost-%240%20forever-brightgreen)
+**▶ [Try the live demo](https://huggingface.co/spaces/Minhazda/job-radar)** — no install, runs in your browser.
+
+[![Live Demo](https://img.shields.io/badge/%E2%96%B6%20live%20demo-Hugging%20Face-ffcc4d)](https://huggingface.co/spaces/Minhazda/job-radar) [![CI](https://github.com/minhazda/job-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/minhazda/job-radar/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/python-3.11+-blue) ![Tests](https://img.shields.io/badge/tests-6%20passing-brightgreen) ![Cost](https://img.shields.io/badge/cost-%240%20forever-brightgreen)
 
 ![job-radar ranking roles from a careers page by fit, each with a plain-English reason.](docs/demo.png)
 
