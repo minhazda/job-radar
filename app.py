@@ -3,8 +3,8 @@
     streamlit run app.py
 
 Point it at a company's careers page; it extracts every open role and scores
-your fit. Runs free with no key (built-in fetcher); set FIRECRAWL_API_KEY to
-handle JS-heavy pages via Firecrawl.
+your fit. 100% free — no API key, no credits. Optionally renders JavaScript
+pages with local Playwright.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 import streamlit as st  # noqa: E402
 
-from job_radar import config, pipeline  # noqa: E402
+from job_radar import pipeline  # noqa: E402
 from job_radar.models import Profile  # noqa: E402
 
 SAMPLE = Path(__file__).resolve().parent / "samples" / "sample_careers.html"
@@ -26,7 +26,7 @@ st.set_page_config(page_title="job-radar", page_icon="📡", layout="wide")
 st.title("📡 job-radar")
 st.markdown(
     "**Point it at any company's careers page — get every open role, ranked by *your* fit.** "
-    "Free, no signup. Built on [Firecrawl](https://github.com/firecrawl/firecrawl) with a key set."
+    "100% free — no key, no signup, no credits."
 )
 
 with st.sidebar:
@@ -41,8 +41,10 @@ with st.sidebar:
         skills=[s.strip() for s in skills_text.splitlines() if s.strip()],
         seniority_years=int(seniority),
     )
-    st.caption(
-        "Firecrawl key: " + ("✅ set" if config.FIRECRAWL_API_KEY else "— using free fetcher")
+    render_js = st.toggle(
+        "Render JavaScript (slower)",
+        help="Use local headless Chromium (Playwright) for pages that build their "
+        "job list with JavaScript. Free — runs on your machine, no service.",
     )
 
 col1, col2 = st.columns([4, 1])
@@ -57,7 +59,7 @@ if st.button("Scan", type="primary") or use_sample:
             )
         elif url:
             with st.spinner("Fetching and extracting roles…"):
-                result = pipeline.scan(url, profile)
+                result = pipeline.scan(url, profile, render=render_js)
         else:
             st.warning("Enter a careers URL or switch on Demo.")
             st.stop()
@@ -67,8 +69,8 @@ if st.button("Scan", type="primary") or use_sample:
 
     if not result.roles:
         st.info(
-            "No roles found. Some sites load jobs via JavaScript — set a "
-            "Firecrawl key to handle those."
+            "No roles found. Some sites build their job list with JavaScript — "
+            "turn on **Render JavaScript** in the sidebar and scan again."
         )
     else:
         st.success(f"Found **{result.count}** roles via `{result.engine}`, ranked by fit.")

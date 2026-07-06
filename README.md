@@ -4,9 +4,9 @@
 
 Job seekers waste hours opening careers pages one posting at a time to figure out which roles are even worth reading. job-radar does it in one shot: paste a careers URL, and it extracts every listing and scores each against your profile with a transparent rule engine — so you skim a ranked shortlist with a one-line "why" instead of 40 raw links.
 
-Built on [**Firecrawl**](https://github.com/firecrawl/firecrawl) (~145k⭐) for JS-heavy pages, with a free built-in fetcher so the whole thing runs at **$0** and with no API key.
+**100% free — no API key, no signup, no credits.** A plain HTTP fetch covers static careers pages and embedded Greenhouse/Lever/Ashby boards; for JavaScript-heavy sites there's an optional, still-free path that renders the page in local headless Chromium via [Playwright](https://github.com/microsoft/playwright) (~92k⭐). Nothing ever calls a paid service.
 
-[![CI](https://github.com/minhazda/job-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/minhazda/job-radar/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/python-3.11+-blue) ![Tests](https://img.shields.io/badge/tests-6%20passing-brightgreen) ![Cost](https://img.shields.io/badge/no%20key%20needed-%240-brightgreen)
+[![CI](https://github.com/minhazda/job-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/minhazda/job-radar/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/python-3.11+-blue) ![Tests](https://img.shields.io/badge/tests-6%20passing-brightgreen) ![Cost](https://img.shields.io/badge/cost-%240%20forever-brightgreen)
 
 ![job-radar ranking roles from a careers page by fit, each with a plain-English reason.](docs/demo.png)
 
@@ -40,21 +40,21 @@ Flip the **Demo** toggle to see it work on a bundled sample page with no network
 
 ```mermaid
 flowchart LR
-    U[Careers URL] --> F[fetch.py<br/>Firecrawl if keyed,<br/>free fetcher otherwise]
+    U[Careers URL] --> F[fetch.py<br/>HTTP by default,<br/>local Playwright for JS]
     F --> E[extract.py<br/>find real job links,<br/>drop nav/boilerplate]
     E --> S[score.py<br/>transparent fit score + why]
     S --> UI[ranked roles<br/>🟢🟡⚪ score + reason]
 ```
 
-- **Fetch** — Firecrawl handles JavaScript-rendered and anti-bot pages when `FIRECRAWL_API_KEY` is set; otherwise a plain HTTP fetch covers static pages and embedded Greenhouse/Lever/Ashby boards. The app never hard-fails on a missing key.
+- **Fetch** — a plain HTTP GET (free, no key) covers static pages and embedded Greenhouse/Lever/Ashby boards. For sites that render their job list with JavaScript, flip on **Render JavaScript** and it loads the page in local headless Chromium via Playwright — still free, still local, no service.
 - **Extract** — reads the page's links and keeps the ones that are actually job postings (a role-title in the text *and* a job-like destination), resolves relative URLs, pulls a location when it's nearby, and de-duplicates. Navigation and boilerplate ("View all jobs", "Life at Acme") are dropped.
 - **Score** — each title is scored 0–100 against your profile: a target-role match weighs heaviest, skill mentions add to it, and roles above your seniority are down-weighted. Every score carries a plain-English reason, because you're the one deciding whether to apply.
 
 ## Why it's built this way
 
-- **Free and keyless by default.** The core loop costs nothing; Firecrawl is an optional upgrade for hard pages, not a requirement — so anyone can run it and the demo works offline.
+- **Free forever, no key.** Nothing here calls a paid API. The HTTP path costs nothing; the JavaScript path uses a browser you run yourself. There is no metered service anywhere in the pipeline.
 - **Transparent scoring, not a model.** No training data, no black box: edit your profile and the ranking changes instantly, and every rank is explainable.
-- **Honest about limits.** Some sites load jobs entirely via JavaScript; without a Firecrawl key those return nothing, and the app says so rather than pretending.
+- **Honest about limits.** Extraction is link-based, so a site that hides jobs behind heavy JavaScript needs the render toggle; the app tells you when to use it instead of silently returning nothing.
 
 ## Test
 
@@ -67,7 +67,7 @@ PYTHONPATH=src pytest        # 6 tests: extraction (real vs nav), scoring, full 
 ```
 app.py                 Streamlit UI (deploy this)
 src/job_radar/
-  fetch.py             URL -> HTML (Firecrawl or free fetcher)
+  fetch.py             URL -> HTML (free HTTP; optional local Playwright for JS)
   extract.py           HTML -> real job roles (drops nav/boilerplate)
   score.py             transparent 0-100 fit score + why
   pipeline.py          fetch -> extract -> score
@@ -78,4 +78,4 @@ tests/                 6 tests, no network, no key
 
 ---
 
-*Built by [MD Minhazur Rahman](https://github.com/minhazda). Uses [Firecrawl](https://github.com/firecrawl/firecrawl) for fetching — all trademarks belong to their owners. Respect sites' terms and scrape responsibly.*
+*Built by [MD Minhazur Rahman](https://github.com/minhazda). Optional JavaScript rendering uses [Playwright](https://github.com/microsoft/playwright) locally — no paid services anywhere. Respect sites' terms and scrape responsibly.*

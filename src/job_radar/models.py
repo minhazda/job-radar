@@ -21,7 +21,7 @@ class Role(BaseModel):
 
 class ExtractResult(BaseModel):
     source_url: str
-    engine: str  # "firecrawl" or "basic"
+    engine: str  # "basic" (HTTP) or "playwright" (rendered JS)
     roles: list[Role]
 
     @property

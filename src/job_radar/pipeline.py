@@ -6,8 +6,8 @@ from . import extract, fetch, score
 from .models import ExtractResult, Profile
 
 
-def scan(url: str, profile: Profile | None = None, prefer_firecrawl: bool = True) -> ExtractResult:
-    html, engine = fetch.fetch(url, prefer_firecrawl=prefer_firecrawl)
+def scan(url: str, profile: Profile | None = None, render: bool = False) -> ExtractResult:
+    html, engine = fetch.fetch(url, render=render)
     return _from_html(html, url, engine, profile)
 
 
