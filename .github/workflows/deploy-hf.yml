@@ -1,0 +1,47 @@
+name: Deploy to Hugging Face Space
+
+# Keeps the live demo (huggingface.co/spaces/Minhazda/job-radar) in sync with main.
+# One-time setup: add a Hugging Face write token as a repo secret named HF_TOKEN
+# (Settings → Secrets and variables → Actions). Until then this job skips cleanly.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install --quiet huggingface_hub
+      - name: Push to Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "No HF_TOKEN secret set — skipping deploy. Add one to enable auto-sync."
+            exit 0
+          fi
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          repo = "Minhazda/job-radar"
+          api.create_repo(repo_id=repo, repo_type="space", space_sdk="docker", exist_ok=True)
+          api.upload_folder(
+              repo_id=repo,
+              repo_type="space",
+              folder_path=".",
+              ignore_patterns=[
+                  ".git*", ".git/**", "**/__pycache__/**", "tests/**",
+                  ".github/**", "README.md", ".venv/**",
+              ],
+              commit_message="Sync from GitHub main",
+          )
+          print("Deployed to https://huggingface.co/spaces/" + repo)
+          PY

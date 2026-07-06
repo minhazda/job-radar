@@ -40,7 +40,7 @@ streamlit run app.py
 
 Flip the **Demo** toggle to see it work on a bundled sample page with no network, or paste a real careers URL. Set your target roles/skills in the sidebar and the ranking updates to you.
 
-**Deploy your own live copy free:** push your fork and click *New app* on [Streamlit Community Cloud](https://share.streamlit.io) pointing at `app.py` — no server needed.
+**Deploy your own live copy free:** the repo ships a `Dockerfile` and a GitHub Action that pushes to a **Hugging Face Space** on every commit — add a Hugging Face write token as a repo secret named `HF_TOKEN` and each push auto-updates your live demo. Or run the container anywhere: `docker build -t job-radar . && docker run -p 7860:7860 job-radar`.
 
 ---
 
